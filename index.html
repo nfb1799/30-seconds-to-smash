@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>30 Seconds to Smash</title>
+    <meta name="description" content="Wreck the neighbourhood. Keep the pieces. Build a bigger hammer.">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M7 6h2v10H7z' fill='%23C98C4F'/><path d='M1 1h14v6H1z' fill='%23F2B134'/></svg>">
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #211C18; color: #F3EBDA; font-family: Arial, sans-serif; }
+      canvas { position: fixed; inset: 0; width: 100%; height: 100%; outline: none; }
+      #loading { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #211C18; text-align: center; padding: 0 20px; }
+      h1 { color: #F2B134; margin: 0 0 20px; letter-spacing: 1px; }
+      #track { width: 320px; height: 16px; border-radius: 8px; background: #3C342D; overflow: hidden; }
+      #fill { width: 0; height: 100%; background: #F2B134; }
+    </style>
+  </head>
+  <body>
+    <canvas id="game" tabindex="-1"></canvas>
+    <div id="loading">
+      <h1>30 SECONDS TO SMASH</h1>
+      <div id="track"><div id="fill"></div></div>
+      <p id="note">Loading. You need a keyboard and a mouse.</p>
+    </div>
+    <script>
+      // The browser may refuse to catch the mouse, such as right after Escape. The next click tries again,
+      // so keep that from Unity, which would show an error box. This has to come before Unity's own script.
+      window.addEventListener("unhandledrejection", function (e) {
+        if (/pointer lock|exited the lock/i.test(String(e.reason))) { e.preventDefault(); e.stopImmediatePropagation(); }
+      });
+    </script>
+    <script src="Build/79d767e5ad8c347398e0eede4692eaaf.loader.js"></script>
+    <script>
+      var canvas = document.getElementById("game"), loading = document.getElementById("loading"), note = document.getElementById("note");
+      // Right click is the spin.
+      document.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+      createUnityInstance(canvas, {
+        arguments: [],
+        dataUrl: "Build/fd03c86d0ce7930d889fefd9a9b81f5a.data.unityweb",
+        frameworkUrl: "Build/6e7a0570229aeea0cf6c6af554a2cffd.framework.js.unityweb",
+        codeUrl: "Build/128f55b6b89dbd7f9e83a15e286910c4.wasm.unityweb",
+        streamingAssetsUrl: "StreamingAssets",
+        companyName: "DefaultCompany",
+        productName: "Video Game",
+        productVersion: "0.1.0",
+        autoSyncPersistentDataPath: true, // Or the save file would be gone on the next visit.
+        devicePixelRatio: 1 // Sharper screens would only make it slower.
+      }, function (progress) {
+        document.getElementById("fill").style.width = 100 * progress + "%";
+      }).then(function () {
+        loading.remove();
+        canvas.focus();
+      }).catch(function (message) {
+        note.textContent = "It could not start: " + message;
+      });
+    </script>
+  </body>
+</html>
