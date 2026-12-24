@@ -6,20 +6,34 @@
     <meta name="description" content="Wreck the neighbourhood. Keep the pieces. Build a bigger hammer.">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M7 6h2v10H7z' fill='%23C98C4F'/><path d='M1 1h14v6H1z' fill='%23F2B134'/></svg>">
     <style>
-      html, body { margin: 0; height: 100%; overflow: hidden; background: #211C18; color: #F3EBDA; font-family: Arial, sans-serif; }
+      /* The same blocks as in the game: a face, a dark underside and an outline. Block.ttf is a copy of Assets/UI/Fonts/Block.ttf. */
+      @font-face { font-family: Block; src: url("Block.ttf"); font-display: block; }
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #2A3038; color: #F3EBDA; font-family: Block, Arial, sans-serif; }
       canvas { position: fixed; inset: 0; width: 100%; height: 100%; outline: none; }
-      #loading { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #211C18; text-align: center; padding: 0 20px; }
-      h1 { color: #F2B134; margin: 0 0 20px; letter-spacing: 1px; }
-      #track { width: 320px; height: 16px; border-radius: 8px; background: #3C342D; overflow: hidden; }
-      #fill { width: 0; height: 100%; background: #F2B134; }
+      #loading { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #2A3038; text-align: center; --u: min(1vw, 1.6vh); }
+      #top { font-size: calc(var(--u) * 4.6); letter-spacing: .04em; margin-bottom: calc(var(--u) * 2); text-shadow: 0 calc(var(--u) * .5) 0 #14181D; }
+      #word { display: flex; gap: calc(var(--u) * .8); margin-bottom: calc(var(--u) * 5); }
+      #word span { width: calc(var(--u) * 11); height: calc(var(--u) * 11); line-height: calc(var(--u) * 11.4); font-size: calc(var(--u) * 8.4); background: var(--face); transform: rotate(var(--turn));
+        text-shadow: 0 calc(var(--u) * .6) 0 #2A211B; box-shadow: 0 calc(var(--u) * 1.4) 0 var(--under), 0 0 0 calc(var(--u) * .35) #14181D, 0 calc(var(--u) * 1.4) 0 calc(var(--u) * .35) #14181D; }
+      /* It knocks them down one after another while you wait. */
+      @keyframes knock { 0%, 88%, 100% { translate: 0 0; } 91% { translate: 0 18%; } 95% { translate: 0 -5%; } }
+      @media (prefers-reduced-motion: no-preference) { #word span { animation: knock 2.6s calc(var(--i) * .13s) infinite; } }
+      /* One block for every second of a round. */
+      #track { display: flex; gap: calc(var(--u) * .3); padding: calc(var(--u) * .6); background: #14181D; }
+      #track i { width: calc(var(--u) * 1.6); height: calc(var(--u) * 2.4); background: #39424D; }
+      #track i.on { background: #F2B134; box-shadow: inset 0 calc(var(--u) * -.6) 0 #B87F1E; }
+      #note { font-size: max(15px, calc(var(--u) * 1.9)); margin: calc(var(--u) * 3) 20px 0; }
     </style>
   </head>
   <body>
     <canvas id="game" tabindex="-1"></canvas>
     <div id="loading">
-      <h1>30 SECONDS TO SMASH</h1>
-      <div id="track"><div id="fill"></div></div>
-      <p id="note">Loading. You need a keyboard and a mouse.</p>
+      <div id="top">30 SECONDS TO</div>
+      <div id="word" aria-label="Smash">
+        <span style="--i:0;--turn:-2deg;--face:#B98A55;--under:#7A5630">S</span><span style="--i:1;--turn:1.5deg;--face:#7CC7D1;--under:#468A96">M</span><span style="--i:2;--turn:-1deg;--face:#B4553B;--under:#73301F">A</span><span style="--i:3;--turn:2deg;--face:#98A3AE;--under:#5F6A75">S</span><span style="--i:4;--turn:-1.5deg;--face:#F2B134;--under:#A8741A">H</span>
+      </div>
+      <div id="track"></div>
+      <p id="note">Loading. You need a keyboard and mouse, or a gamepad.</p>
     </div>
     <script>
       // The browser may refuse to catch the mouse, such as right after Escape. The next click tries again,
@@ -28,16 +42,17 @@
         if (/pointer lock|exited the lock/i.test(String(e.reason))) { e.preventDefault(); e.stopImmediatePropagation(); }
       });
     </script>
-    <script src="Build/962151f13c42995ba0269a48d20af59a.loader.js"></script>
+    <script src="Build/be04f09d4ed3649b072b21fc43c4ae4b.loader.js"></script>
     <script>
-      var canvas = document.getElementById("game"), loading = document.getElementById("loading"), note = document.getElementById("note");
+      var canvas = document.getElementById("game"), loading = document.getElementById("loading"), note = document.getElementById("note"), track = document.getElementById("track");
+      for (var i = 0; i < 30; i++) track.appendChild(document.createElement("i"));
       // Right click is the spin.
       document.addEventListener("contextmenu", function (e) { e.preventDefault(); });
       createUnityInstance(canvas, {
         arguments: [],
-        dataUrl: "Build/db0eca548ec82b243944c9ac543b27e6.data.unityweb",
+        dataUrl: "Build/78f2184125764b0dfb0af131d70fa977.data.unityweb",
         frameworkUrl: "Build/6e7a0570229aeea0cf6c6af554a2cffd.framework.js.unityweb",
-        codeUrl: "Build/5c688fe387eeb6630b47c10cdcb1cde4.wasm.unityweb",
+        codeUrl: "Build/6c86a2a05420c9737fd1863f4fc56b2a.wasm.unityweb",
         streamingAssetsUrl: "StreamingAssets",
         companyName: "DefaultCompany",
         productName: "Video Game",
@@ -45,7 +60,7 @@
         autoSyncPersistentDataPath: true, // Or the save file would be gone on the next visit.
         devicePixelRatio: 1 // Sharper screens would only make it slower.
       }, function (progress) {
-        document.getElementById("fill").style.width = 100 * progress + "%";
+        for (var i = 0; i < 30; i++) track.children[i].className = i < progress * 30 ? "on" : "";
       }).then(function () {
         loading.remove();
         canvas.focus();
