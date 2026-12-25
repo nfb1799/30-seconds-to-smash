@@ -42,7 +42,54 @@
         if (/pointer lock|exited the lock/i.test(String(e.reason))) { e.preventDefault(); e.stopImmediatePropagation(); }
       });
     </script>
-    <script src="Build/d7c2a9b72f6487006f8ecf0aba982884.loader.js"></script>
+    <script>
+      // Unity sends every sound straight to the speakers here, with nothing to hold the whole of it down, so this goes in between.
+      (function () {
+        var Real = window.AudioContext;
+        if (!Real) return;
+        var LOOPS = [15, 17.14, 21, 24.01, 16.01, 3.1]; // Seconds. Tools/make_sounds.py makes them.
+        window.AudioContext = class extends Real {
+          constructor(options) {
+            super(options);
+            var way = this.createGain(), limiter = this.createDynamicsCompressor(), last = this.createWaveShaper(), curve = new Float32Array(4097);
+            limiter.threshold.value = -9; limiter.knee.value = 6; limiter.ratio.value = 10; limiter.attack.value = 0.002; limiter.release.value = 0.18;
+            // What still gets past is rounded off. The limiter turns everything up by itself, so that is taken off again here.
+            for (var i = 0; i < 4097; i++) {
+              var x = (i / 2048 - 1) * 0.63, size = Math.abs(x);
+              curve[i] = size > 0.6 ? Math.sign(x) * (0.6 + 0.35 * Math.tanh((size - 0.6) / 0.35)) : x;
+            }
+            last.curve = curve;
+            way.connect(limiter); limiter.connect(last); last.connect(super.destination);
+            Object.defineProperty(this, "destination", { get: function () { return way; } });
+          }
+          decodeAudioData(data, good, bad) {
+            var context = this;
+            return super.decodeAudioData(data).then(function (sound) {
+              sound = tidy(context, sound);
+              if (good) good(sound);
+              return sound;
+            }, function (error) { if (bad) bad(error); else throw error; });
+          }
+        };
+        // The files start late and end late, which is a hiccup every time the music goes round.
+        function tidy(context, sound) {
+          var from = sound.getChannelData(0), rate = sound.sampleRate, late = Math.round(448 / 48000 * rate), start = late, broken = 0;
+          for (var i = 0; i < late - 8; i++) if (Math.abs(from[i]) > 0.0005) { start = 0; break; } // Some browsers have done it already.
+          var have = sound.length - start, length = have, block = 1024 / 48000 + 0.002;
+          LOOPS.forEach(function (s) { if (sound.duration >= s - 0.001 && sound.duration < s + block) length = Math.round(s * rate); });
+          var made = context.createBuffer(1, length, rate), to = made.getChannelData(0);
+          // The end of the round's tune is missing by a hundredth of a second. Spread over the whole of it, nobody can tell.
+          var step = length > have ? (have - 1) / length : 1;
+          for (i = 0; i < length; i++) {
+            var at = start + i * step, low = Math.floor(at), v = step === 1 ? from[low] : from[low] + (from[low + 1] - from[low]) * (at - low);
+            if (Math.abs(v) < 1.5) to[i] = v; else broken++; // Some come out of the conversion thousands of times too loud.
+          }
+          if (broken) console.error("A sound of " + sound.duration.toFixed(2) + " s was converted badly: " + broken + " samples left out.");
+          return made;
+        }
+      })();
+    </script>
+    <script src="Build/c581f97578fd97e562755e5f32571d6d.loader.js"></script>
     <script>
       var canvas = document.getElementById("game"), loading = document.getElementById("loading"), note = document.getElementById("note"), track = document.getElementById("track");
       for (var i = 0; i < 30; i++) track.appendChild(document.createElement("i"));
@@ -50,9 +97,9 @@
       document.addEventListener("contextmenu", function (e) { e.preventDefault(); });
       createUnityInstance(canvas, {
         arguments: [],
-        dataUrl: "Build/9161966af7db8a01ad4fd7edf1da23aa.data.unityweb",
-        frameworkUrl: "Build/6e7a0570229aeea0cf6c6af554a2cffd.framework.js.unityweb",
-        codeUrl: "Build/82464678c62b2a752c07f77afdb44689.wasm.unityweb",
+        dataUrl: "Build/6f7b394bbee5fdf429c134c1c91b7699.data.unityweb",
+        frameworkUrl: "Build/9fbd4c2f073aa4afd6d510622c05ec66.framework.js.unityweb",
+        codeUrl: "Build/361dda5f42eda8c3206eff88b819cd55.wasm.unityweb",
         streamingAssetsUrl: "StreamingAssets",
         companyName: "Loose Hammer Games",
         productName: "30 Seconds to Smash",
